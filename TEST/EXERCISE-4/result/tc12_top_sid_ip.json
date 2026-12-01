@@ -1,0 +1,75 @@
+{
+  "period_start": 1763164800.0,
+  "period_end": 1763173000.0,
+  "total_alerts": 6,
+  "total_count": 16,
+  "severity_distribution": {
+    "CRITICAL": 1,
+    "HIGH": 2,
+    "MEDIUM": 2,
+    "LOW": 1
+  },
+  "severity_event_counts": {
+    "CRITICAL": 1,
+    "HIGH": 7,
+    "MEDIUM": 7,
+    "LOW": 1
+  },
+  "top_sids": [
+    {
+      "sid": 10001,
+      "msg": "HTTP SQL Injection",
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "sid": 10003,
+      "msg": "Suspicious DNS Query",
+      "classtype": "bad-unknown",
+      "alert_count": 2,
+      "event_count": 7
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "bad-unknown",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 7
+    }
+  ],
+  "top_src_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alert_count": 3,
+      "event_count": 7
+    },
+    {
+      "ip": "10.0.0.10",
+      "alert_count": 1,
+      "event_count": 5
+    }
+  ],
+  "top_dst_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alert_count": 3,
+      "event_count": 8
+    },
+    {
+      "ip": "8.8.8.8",
+      "alert_count": 2,
+      "event_count": 7
+    }
+  ],
+  "protocol_stats": {},
+  "application_protocol_stats": {},
+  "timeline": [],
+  "top_n": 2,
+  "time_bucket": "hour"
+}

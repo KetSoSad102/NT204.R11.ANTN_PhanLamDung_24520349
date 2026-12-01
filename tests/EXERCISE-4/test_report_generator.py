@@ -58,3 +58,46 @@ def test_tc11_severity_statistics_and_totals_accurate():
     assert loaded["total_alerts"] == 6
     assert loaded["total_count"] == 16
     assert loaded["severity_distribution"]["HIGH"] == 2
+
+
+def test_tc12_top_n_sid_classtype_and_ip_rankings():
+    sample_path = Path("TEST/EXERCISE-4/events/tc11_report_sample_alerts.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc12_top_sid_ip.json")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    repo = AlertRepository(storage_type="jsonl", storage_path=sample_path)
+    generator = ReportGenerator(repository=repo, config=AlertReportConfig(report_top_n=2))
+
+    report = generator.generate(from_time=1763164800.0, to_time=1763173000.0)
+    assert len(report.top_sids) == 2
+    assert [item["sid"] for item in report.top_sids] == [10001, 10003]
+    assert report.top_sids[0]["alert_count"] == 2
+    assert report.top_sids[0]["event_count"] == 7
+
+    assert len(report.top_classtypes) == 2
+    assert [item["classtype"] for item in report.top_classtypes] == [
+        "bad-unknown",
+        "web-application-attack",
+    ]
+
+    assert [item["ip"] for item in report.top_src_ips] == ["10.0.0.5", "10.0.0.10"]
+    assert report.top_src_ips[0]["event_count"] == 7
+    assert report.top_src_ips[1]["event_count"] == 5
+
+    assert [item["ip"] for item in report.top_dst_ips] == ["192.168.1.20", "8.8.8.8"]
+    assert report.top_dst_ips[0]["event_count"] == 8
+    assert report.top_dst_ips[1]["event_count"] == 7
+
+    report_top1 = generator.generate(top_n=1)
+    assert len(report_top1.top_sids) == 1
+    assert len(report_top1.top_src_ips) == 1
+    assert len(report_top1.top_dst_ips) == 1
+
+    output_path.write_text(
+        json.dumps(report.to_dict(), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    loaded = json.loads(output_path.read_text(encoding="utf-8"))
+    assert len(loaded["top_sids"]) == 2
+    assert loaded["top_src_ips"][0]["ip"] == "10.0.0.5"
+

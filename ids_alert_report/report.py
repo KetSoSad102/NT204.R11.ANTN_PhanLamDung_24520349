@@ -52,6 +52,77 @@ class ReportGenerator:
             event_counts[sev] = event_counts.get(sev, 0) + alert.count
         return dist, event_counts
 
+    def _compute_top_sids(self, alerts: list[Alert], top_n: int) -> list[dict[str, Any]]:
+        if top_n <= 0:
+            return []
+        buckets: dict[int, dict[str, Any]] = {}
+        for alert in alerts:
+            entry = buckets.get(alert.sid)
+            if entry is None:
+                buckets[alert.sid] = {
+                    "sid": alert.sid,
+                    "msg": alert.msg,
+                    "classtype": alert.classtype or "unknown",
+                    "alert_count": 1,
+                    "event_count": alert.count,
+                }
+            else:
+                entry["alert_count"] += 1
+                entry["event_count"] += alert.count
+        ranked = sorted(
+            buckets.values(),
+            key=lambda x: (-x["event_count"], -x["alert_count"], x["sid"]),
+        )
+        return ranked[:top_n]
+
+    def _compute_top_classtypes(
+        self, alerts: list[Alert], top_n: int
+    ) -> list[dict[str, Any]]:
+        if top_n <= 0:
+            return []
+        buckets: dict[str, dict[str, Any]] = {}
+        for alert in alerts:
+            label = alert.classtype or "unknown"
+            entry = buckets.get(label)
+            if entry is None:
+                buckets[label] = {
+                    "classtype": label,
+                    "alert_count": 1,
+                    "event_count": alert.count,
+                }
+            else:
+                entry["alert_count"] += 1
+                entry["event_count"] += alert.count
+        ranked = sorted(
+            buckets.values(),
+            key=lambda x: (-x["event_count"], -x["alert_count"], x["classtype"]),
+        )
+        return ranked[:top_n]
+
+    def _compute_top_ips(
+        self, alerts: list[Alert], field_name: str, top_n: int
+    ) -> list[dict[str, Any]]:
+        if top_n <= 0:
+            return []
+        buckets: dict[str, dict[str, Any]] = {}
+        for alert in alerts:
+            ip_val = str(getattr(alert, field_name))
+            entry = buckets.get(ip_val)
+            if entry is None:
+                buckets[ip_val] = {
+                    "ip": ip_val,
+                    "alert_count": 1,
+                    "event_count": alert.count,
+                }
+            else:
+                entry["alert_count"] += 1
+                entry["event_count"] += alert.count
+        ranked = sorted(
+            buckets.values(),
+            key=lambda x: (-x["event_count"], -x["alert_count"], x["ip"]),
+        )
+        return ranked[:top_n]
+
     def generate(
         self,
         from_time: float | None = None,
@@ -75,6 +146,10 @@ class ReportGenerator:
             total_count=sum(a.count for a in alerts),
             severity_distribution=sev_dist,
             severity_event_counts=sev_events,
+            top_sids=self._compute_top_sids(alerts, resolved_top_n),
+            top_classtypes=self._compute_top_classtypes(alerts, resolved_top_n),
+            top_src_ips=self._compute_top_ips(alerts, "src_ip", resolved_top_n),
+            top_dst_ips=self._compute_top_ips(alerts, "dst_ip", resolved_top_n),
             top_n=resolved_top_n,
             time_bucket=resolved_bucket,
         )

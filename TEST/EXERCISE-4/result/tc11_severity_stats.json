@@ -15,10 +15,80 @@
     "MEDIUM": 7,
     "LOW": 1
   },
-  "top_sids": [],
-  "top_classtypes": [],
-  "top_src_ips": [],
-  "top_dst_ips": [],
+  "top_sids": [
+    {
+      "sid": 10001,
+      "msg": "HTTP SQL Injection",
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "sid": 10003,
+      "msg": "Suspicious DNS Query",
+      "classtype": "bad-unknown",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "sid": 10002,
+      "msg": "Remote Code Execution",
+      "classtype": "attempted-admin",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "bad-unknown",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "classtype": "attempted-admin",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_src_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alert_count": 3,
+      "event_count": 7
+    },
+    {
+      "ip": "10.0.0.10",
+      "alert_count": 1,
+      "event_count": 5
+    },
+    {
+      "ip": "10.0.0.8",
+      "alert_count": 1,
+      "event_count": 3
+    }
+  ],
+  "top_dst_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alert_count": 3,
+      "event_count": 8
+    },
+    {
+      "ip": "8.8.8.8",
+      "alert_count": 2,
+      "event_count": 7
+    },
+    {
+      "ip": "192.168.1.30",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
   "protocol_stats": {},
   "application_protocol_stats": {},
   "timeline": [],
