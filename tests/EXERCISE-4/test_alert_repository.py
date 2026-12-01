@@ -124,3 +124,64 @@ def test_tc09_end_to_end_repository_persistence_and_short_export(tmp_path: Path)
     assert len(lines) == 2
     assert "[HIGH]" in lines[0] and "sid=90001" in lines[0] and "count=2" in lines[0]
     assert short_out.exists()
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_tc10_query_time_range_and_multi_criteria_parity(tmp_path: Path, backend: str):
+    source_path = Path("TEST/EXERCISE-4/events/tc10_query_alerts.jsonl")
+    sample_alerts = [
+        Alert.from_dict(json.loads(line))
+        for line in source_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+    storage_file = tmp_path / (f"alerts.{backend if backend == 'jsonl' else 'db'}")
+    repo = AlertRepository(storage_type=backend, storage_path=storage_file)
+    repo.save_all(sample_alerts, overwrite=True)
+
+    q_time_sev = repo.query(
+        from_time=1700001005.0,
+        to_time=1700002100.0,
+        severity="HIGH",
+    )
+    assert [a.alert_id for a in q_time_sev] == ["A001001", "A001003", "A001004"]
+
+    q_time_sid_src = repo.query(
+        from_time=1700001000.0,
+        to_time=1700002500.0,
+        sid=10001,
+        src_ip="10.0.0.5",
+    )
+    assert [a.alert_id for a in q_time_sid_src] == ["A001001"]
+
+    q_dst_proto = repo.query(
+        dst_ip="192.168.1.20",
+        protocol="TCP",
+    )
+    assert [a.alert_id for a in q_dst_proto] == ["A001001", "A001004"]
+
+    q_empty = repo.query(from_time=1700099999.0, to_time=1700100000.0)
+    assert q_empty == []
+
+
+def test_tc10_batch_query_writes_jsonl(tmp_path: Path):
+    source_path = Path("TEST/EXERCISE-4/events/tc10_query_alerts.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc10_query.jsonl")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    repo = AlertRepository(storage_type="jsonl", storage_path=source_path)
+    matched = repo.query(
+        from_time=1700001000.0,
+        to_time=1700002200.0,
+        severity=["HIGH", "CRITICAL"],
+        src_ip="10.0.0.5",
+    )
+    assert [a.alert_id for a in matched] == ["A001001", "A001002"]
+
+    with output_path.open("w", encoding="utf-8") as fp:
+        for alert in matched:
+            fp.write(json.dumps(alert.to_dict(), ensure_ascii=False) + "\n")
+
+    lines = output_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+

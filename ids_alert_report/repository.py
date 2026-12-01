@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
+from typing import Iterable
 
 from ids_alert_report.config import AlertReportConfig
 from ids_alert_report.models import Alert
@@ -205,3 +206,110 @@ class AlertRepository:
                 for line in lines:
                     fp.write(line + "\n")
         return lines
+
+    def _normalize_severities(
+        self, severity: str | Iterable[str] | None
+    ) -> set[str] | None:
+        if severity is None:
+            return None
+        if isinstance(severity, str):
+            val = severity.strip().upper()
+            return {val} if val else None
+        items = {str(s).strip().upper() for s in severity if str(s).strip()}
+        return items or None
+
+    def _normalize_sids(self, sid: int | Iterable[int] | None) -> set[int] | None:
+        if sid is None:
+            return None
+        if isinstance(sid, int):
+            return {int(sid)}
+        items = {int(s) for s in sid}
+        return items or None
+
+    def query(
+        self,
+        from_time: float | None = None,
+        to_time: float | None = None,
+        severity: str | Iterable[str] | None = None,
+        sid: int | Iterable[int] | None = None,
+        src_ip: str | None = None,
+        dst_ip: str | None = None,
+        protocol: str | None = None,
+        application_protocol: str | None = None,
+        limit: int | None = None,
+    ) -> list[Alert]:
+        sev_set = self._normalize_severities(severity)
+        sid_set = self._normalize_sids(sid)
+        src_clean = src_ip.strip() if src_ip else None
+        dst_clean = dst_ip.strip() if dst_ip else None
+        proto_clean = protocol.strip().upper() if protocol else None
+        app_clean = application_protocol.strip().upper() if application_protocol else None
+
+        if self.storage_type == "sqlite":
+            if not self.storage_path.exists():
+                return []
+            clauses: list[str] = []
+            params: list[object] = []
+
+            if from_time is not None:
+                clauses.append("last_seen >= ?")
+                params.append(float(from_time))
+            if to_time is not None:
+                clauses.append("first_seen <= ?")
+                params.append(float(to_time))
+            if sev_set is not None:
+                placeholders = ",".join("?" for _ in sev_set)
+                clauses.append(f"UPPER(severity) IN ({placeholders})")
+                params.extend(sorted(sev_set))
+            if sid_set is not None:
+                placeholders = ",".join("?" for _ in sid_set)
+                clauses.append(f"sid IN ({placeholders})")
+                params.extend(sorted(sid_set))
+            if src_clean is not None:
+                clauses.append("src_ip = ?")
+                params.append(src_clean)
+            if dst_clean is not None:
+                clauses.append("dst_ip = ?")
+                params.append(dst_clean)
+            if proto_clean is not None:
+                clauses.append("UPPER(protocol) = ?")
+                params.append(proto_clean)
+            if app_clean is not None:
+                clauses.append("UPPER(COALESCE(application_protocol, '')) = ?")
+                params.append(app_clean)
+
+            sql = "SELECT * FROM alerts"
+            if clauses:
+                sql += " WHERE " + " AND ".join(clauses)
+            sql += " ORDER BY first_seen ASC, alert_id ASC"
+            if limit is not None and limit >= 0:
+                sql += " LIMIT ?"
+                params.append(int(limit))
+
+            with self._connect_sqlite() as conn:
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute(sql, params).fetchall()
+            return [Alert.from_dict(dict(row)) for row in rows]
+
+        results: list[Alert] = []
+        for alert in self.load_all():
+            if from_time is not None and alert.last_seen < float(from_time):
+                continue
+            if to_time is not None and alert.first_seen > float(to_time):
+                continue
+            if sev_set is not None and alert.severity.upper() not in sev_set:
+                continue
+            if sid_set is not None and alert.sid not in sid_set:
+                continue
+            if src_clean is not None and alert.src_ip != src_clean:
+                continue
+            if dst_clean is not None and alert.dst_ip != dst_clean:
+                continue
+            if proto_clean is not None and alert.protocol.upper() != proto_clean:
+                continue
+            if app_clean is not None and (alert.application_protocol or "").upper() != app_clean:
+                continue
+            results.append(alert)
+            if limit is not None and limit >= 0 and len(results) >= limit:
+                break
+        return results
