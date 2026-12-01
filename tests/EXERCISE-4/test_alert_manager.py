@@ -204,3 +204,117 @@ def test_tc02_batch_severity_mapping_from_config_writes_jsonl():
     lines = output_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 7
 
+
+def test_tc03_missing_or_invalid_fields_rejected_without_crash():
+    manager = AlertManager()
+
+    res_none = manager.process_event(None)
+    assert res_none.status == "rejected"
+    assert res_none.alert is None
+    assert res_none.reason
+
+    res_missing_sid = manager.process_event(
+        {
+            "timestamp": 1700000200.0,
+            "msg": "Missing SID",
+            "src_ip": "10.0.0.5",
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+        }
+    )
+    assert res_missing_sid.status == "rejected"
+    assert res_missing_sid.alert is None
+    assert "sid" in (res_missing_sid.reason or "")
+
+    res_bad_ip = manager.process_event(
+        {
+            "timestamp": 1700000200.0,
+            "sid": 30010,
+            "msg": "Bad IP",
+            "src_ip": "not.an.ip",
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+        }
+    )
+    assert res_bad_ip.status == "rejected"
+    assert "src_ip" in (res_bad_ip.reason or "")
+
+    res_bad_port = manager.process_event(
+        {
+            "timestamp": 1700000200.0,
+            "sid": 30011,
+            "msg": "Port overflow",
+            "src_ip": "10.0.0.5",
+            "src_port": 70000,
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+        }
+    )
+    assert res_bad_port.status == "rejected"
+    assert "src_port" in (res_bad_port.reason or "")
+
+
+def test_tc03_non_strict_mode_produces_partial_alert():
+    config = AlertReportConfig(strict_validation=False)
+    manager = AlertManager(config=config)
+
+    res = manager.process_event(
+        {
+            "timestamp": 1700000210.0,
+            "sid": 30020,
+            "src_ip": "10.0.0.5",
+            "dst_ip": "192.168.1.20",
+            "priority": 2,
+        }
+    )
+    assert res.status == "partial"
+    assert res.alert is not None
+    assert res.alert.status == "partial"
+    assert res.alert.msg == "UNKNOWN_MESSAGE"
+    assert res.alert.protocol == "UNKNOWN"
+    assert "msg" in (res.reason or "")
+    assert "protocol" in (res.reason or "")
+
+    res_unrecoverable = manager.process_event({"msg": "No timestamp and no sid"})
+    assert res_unrecoverable.status == "rejected"
+    assert res_unrecoverable.alert is None
+
+
+def test_tc03_batch_mixed_invalid_and_valid_events_writes_jsonl():
+    input_path = Path("TEST/EXERCISE-4/events/tc03_invalid_events.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc03_invalid_event.jsonl")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    manager = AlertManager(config=AlertReportConfig(strict_validation=True))
+    results = []
+    with input_path.open("r", encoding="utf-8") as fp:
+        for line in fp:
+            if not line.strip():
+                continue
+            results.append(manager.process_event(json.loads(line)))
+
+    assert len(results) == 6
+    assert [r.status for r in results] == [
+        "rejected",
+        "rejected",
+        "rejected",
+        "rejected",
+        "rejected",
+        "created",
+    ]
+    assert results[-1].alert is not None
+    assert results[-1].alert.sid == 30005
+
+    with output_path.open("w", encoding="utf-8") as fp:
+        for res in results:
+            fp.write(json.dumps(res.to_dict(), ensure_ascii=False) + "\n")
+
+    lines = output_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 6
+    for row in lines[:5]:
+        obj = json.loads(row)
+        assert obj["status"] == "rejected"
+        assert obj["alert"] is None
+        assert obj["reason"]
+
+

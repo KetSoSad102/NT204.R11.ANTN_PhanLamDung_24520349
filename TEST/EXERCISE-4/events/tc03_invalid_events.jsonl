@@ -1,0 +1,6 @@
+{"timestamp": 1700000201.0, "msg": "Missing SID", "src_ip": "10.0.0.5", "dst_ip": "192.168.1.20", "protocol": "TCP", "priority": 2}
+{"sid": 30001, "msg": "Missing Timestamp", "src_ip": "10.0.0.5", "dst_ip": "192.168.1.20", "protocol": "TCP", "priority": 2}
+{"timestamp": 1700000202.0, "sid": 30002, "msg": "", "src_ip": "10.0.0.5", "dst_ip": "192.168.1.20", "protocol": "TCP", "priority": 1}
+{"timestamp": 1700000203.0, "sid": 30003, "msg": "Invalid IP", "src_ip": "999.999.1.1", "dst_ip": "192.168.1.20", "protocol": "TCP", "priority": 2}
+{"timestamp": 1700000204.0, "sid": "not_an_int", "msg": "Bad SID type", "src_ip": "10.0.0.5", "dst_ip": "192.168.1.20", "protocol": "UDP", "priority": 3}
+{"timestamp": 1700000205.0, "sid": 30005, "msg": "Valid Event After Invalid", "src_ip": "10.0.0.5", "src_port": 50000, "dst_ip": "192.168.1.20", "dst_port": 80, "protocol": "TCP", "priority": 2, "flow_id": "F305"}
