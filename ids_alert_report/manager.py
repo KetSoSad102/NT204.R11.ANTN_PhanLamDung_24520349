@@ -5,6 +5,7 @@ import math
 from typing import Any
 
 from ids_alert_report.config import AlertReportConfig, SeverityMapper
+from ids_alert_report.filter import AlertFilter
 from ids_alert_report.models import Alert, AlertProcessResult
 from ids_rule_engine.models import DetectionEvent
 
@@ -25,10 +26,15 @@ class AlertManager:
         id_prefix: str = "A",
         start_seq: int = 1,
         severity_mapper: SeverityMapper | None = None,
+        alert_filter: AlertFilter | None = None,
     ) -> None:
         self.config: AlertReportConfig = config or AlertReportConfig()
         self.severity_mapper: SeverityMapper = (
             severity_mapper or self.config.build_severity_mapper()
+        )
+        self.alert_filter: AlertFilter = alert_filter or AlertFilter(
+            config=self.config,
+            severity_mapper=self.severity_mapper,
         )
         self.id_prefix: str = id_prefix
         self._seq: int = start_seq - 1
@@ -203,6 +209,14 @@ class AlertManager:
                 matched_info=str(raw.get("matched_info") or ""),
                 status="partial",
             )
+            decision = self.alert_filter.evaluate(alert)
+            if not decision.allowed:
+                return AlertProcessResult(
+                    status=decision.action,
+                    alert=None,
+                    reason=decision.reason,
+                    errors=errors,
+                )
             return AlertProcessResult(
                 status="partial",
                 alert=alert,
@@ -241,6 +255,13 @@ class AlertManager:
             matched_info=matched_info,
             status="active",
         )
+        decision = self.alert_filter.evaluate(alert)
+        if not decision.allowed:
+            return AlertProcessResult(
+                status=decision.action,
+                alert=None,
+                reason=decision.reason,
+            )
         return AlertProcessResult(status="created", alert=alert)
 
     def format_short_alert(self, alert: Alert) -> str:

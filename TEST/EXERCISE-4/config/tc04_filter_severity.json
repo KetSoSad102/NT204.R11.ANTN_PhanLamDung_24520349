@@ -1,0 +1,10 @@
+{
+  "minimum_severity": "HIGH",
+  "default_severity": "MEDIUM",
+  "severity_mapping": {
+    "1": "CRITICAL",
+    "2": "HIGH",
+    "3": "MEDIUM",
+    "4": "LOW"
+  }
+}
