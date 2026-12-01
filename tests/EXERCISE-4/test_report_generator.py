@@ -101,3 +101,44 @@ def test_tc12_top_n_sid_classtype_and_ip_rankings():
     assert len(loaded["top_sids"]) == 2
     assert loaded["top_src_ips"][0]["ip"] == "10.0.0.5"
 
+
+def test_tc13_protocol_and_time_series_statistics():
+    sample_path = Path("TEST/EXERCISE-4/events/tc11_report_sample_alerts.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc13_protocol_time_stats.json")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    repo = AlertRepository(storage_type="jsonl", storage_path=sample_path)
+    generator = ReportGenerator(repository=repo, config=AlertReportConfig(time_bucket="hour"))
+
+    report_hour = generator.generate(from_time=1763164800.0, to_time=1763173000.0)
+    assert report_hour.protocol_stats == {"TCP": 4, "UDP": 2}
+    assert report_hour.application_protocol_stats == {"HTTP": 3, "DNS": 2, "SMTP": 1}
+    assert report_hour.timeline == [
+        {"bucket": "2025-11-15 00:00", "alert_count": 2, "event_count": 5},
+        {"bucket": "2025-11-15 01:00", "alert_count": 2, "event_count": 5},
+        {"bucket": "2025-11-15 02:00", "alert_count": 2, "event_count": 6},
+    ]
+
+    report_min = generator.generate(
+        from_time=1763164800.0,
+        to_time=1763173000.0,
+        time_bucket="minute",
+    )
+    assert len(report_min.timeline) == 6
+    assert report_min.timeline[0] == {
+        "bucket": "2025-11-15 00:01",
+        "alert_count": 1,
+        "event_count": 4,
+    }
+    assert sum(row["alert_count"] for row in report_min.timeline) == report_min.total_alerts
+    assert sum(row["event_count"] for row in report_min.timeline) == report_min.total_count
+
+    output_path.write_text(
+        json.dumps(report_hour.to_dict(), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    loaded = json.loads(output_path.read_text(encoding="utf-8"))
+    assert loaded["protocol_stats"]["TCP"] == 4
+    assert len(loaded["timeline"]) == 3
+
+

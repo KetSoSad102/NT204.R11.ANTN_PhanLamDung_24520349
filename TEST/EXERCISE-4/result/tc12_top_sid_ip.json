@@ -67,9 +67,32 @@
       "event_count": 7
     }
   ],
-  "protocol_stats": {},
-  "application_protocol_stats": {},
-  "timeline": [],
+  "protocol_stats": {
+    "TCP": 4,
+    "UDP": 2
+  },
+  "application_protocol_stats": {
+    "HTTP": 3,
+    "DNS": 2,
+    "SMTP": 1
+  },
+  "timeline": [
+    {
+      "bucket": "2025-11-15 00:00",
+      "alert_count": 2,
+      "event_count": 5
+    },
+    {
+      "bucket": "2025-11-15 01:00",
+      "alert_count": 2,
+      "event_count": 5
+    },
+    {
+      "bucket": "2025-11-15 02:00",
+      "alert_count": 2,
+      "event_count": 6
+    }
+  ],
   "top_n": 2,
   "time_bucket": "hour"
 }

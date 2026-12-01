@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from typing import Any
 
 from ids_alert_report.config import AlertReportConfig
@@ -123,6 +124,46 @@ class ReportGenerator:
         )
         return ranked[:top_n]
 
+    def _compute_protocol_stats(
+        self, alerts: list[Alert]
+    ) -> tuple[dict[str, int], dict[str, int]]:
+        transport_stats: dict[str, int] = {}
+        app_stats: dict[str, int] = {}
+        for alert in alerts:
+            proto = (alert.protocol or "UNKNOWN").strip().upper()
+            transport_stats[proto] = transport_stats.get(proto, 0) + 1
+            app_proto = (alert.application_protocol or "UNKNOWN").strip().upper()
+            app_stats[app_proto] = app_stats.get(app_proto, 0) + 1
+        sorted_transport = dict(sorted(transport_stats.items(), key=lambda kv: (-kv[1], kv[0])))
+        sorted_app = dict(sorted(app_stats.items(), key=lambda kv: (-kv[1], kv[0])))
+        return sorted_transport, sorted_app
+
+    def _format_bucket(self, timestamp: float, time_bucket: str) -> str:
+        dt = datetime.fromtimestamp(float(timestamp), tz=timezone.utc)
+        if time_bucket == "minute":
+            return dt.strftime("%Y-%m-%d %H:%M")
+        return dt.strftime("%Y-%m-%d %H:00")
+
+    def _compute_timeline(
+        self, alerts: list[Alert], time_bucket: str
+    ) -> list[dict[str, Any]]:
+        if time_bucket not in ("hour", "minute"):
+            raise ValueError(f"Unsupported time_bucket: {time_bucket}")
+        buckets: dict[str, dict[str, Any]] = {}
+        for alert in alerts:
+            label = self._format_bucket(alert.first_seen, time_bucket)
+            entry = buckets.get(label)
+            if entry is None:
+                buckets[label] = {
+                    "bucket": label,
+                    "alert_count": 1,
+                    "event_count": alert.count,
+                }
+            else:
+                entry["alert_count"] += 1
+                entry["event_count"] += alert.count
+        return [buckets[k] for k in sorted(buckets.keys())]
+
     def generate(
         self,
         from_time: float | None = None,
@@ -138,6 +179,8 @@ class ReportGenerator:
         )
         alerts = self.repository.query(from_time=from_time, to_time=to_time)
         sev_dist, sev_events = self._compute_severity_stats(alerts)
+        proto_stats, app_proto_stats = self._compute_protocol_stats(alerts)
+        timeline = self._compute_timeline(alerts, resolved_bucket)
 
         return SecurityReport(
             period_start=from_time,
@@ -150,6 +193,9 @@ class ReportGenerator:
             top_classtypes=self._compute_top_classtypes(alerts, resolved_top_n),
             top_src_ips=self._compute_top_ips(alerts, "src_ip", resolved_top_n),
             top_dst_ips=self._compute_top_ips(alerts, "dst_ip", resolved_top_n),
+            protocol_stats=proto_stats,
+            application_protocol_stats=app_proto_stats,
+            timeline=timeline,
             top_n=resolved_top_n,
             time_bucket=resolved_bucket,
         )
