@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ids_alert_report.config import AlertReportConfig
+from ids_alert_report.config import AlertReportConfig, SeverityMapper
 from ids_alert_report.models import Alert, AlertProcessResult
 from ids_rule_engine.models import DetectionEvent
 
@@ -22,8 +22,12 @@ class AlertManager:
         config: AlertReportConfig | None = None,
         id_prefix: str = "A",
         start_seq: int = 1,
+        severity_mapper: SeverityMapper | None = None,
     ) -> None:
         self.config: AlertReportConfig = config or AlertReportConfig()
+        self.severity_mapper: SeverityMapper = (
+            severity_mapper or self.config.build_severity_mapper()
+        )
         self.id_prefix: str = id_prefix
         self._seq: int = start_seq - 1
         self._generated_ids: set[str] = set()
@@ -36,10 +40,8 @@ class AlertManager:
                 self._generated_ids.add(candidate)
                 return candidate
 
-    def map_priority_to_severity(self, priority: int | None) -> str:
-        if priority is None:
-            return self.config.default_severity
-        return self.config.severity_mapping.get(int(priority), self.config.default_severity)
+    def map_priority_to_severity(self, priority: int | str | None) -> str:
+        return self.severity_mapper.map_priority(priority)
 
     def _to_raw_dict(self, event: DetectionEvent | dict[str, Any]) -> dict[str, Any]:
         if isinstance(event, DetectionEvent):
@@ -59,7 +61,8 @@ class AlertManager:
         dst_ip = str(raw["dst_ip"]).strip()
         dst_port = int(raw.get("dst_port") or 0)
         protocol = str(raw["protocol"]).strip().upper()
-        priority = int(raw["priority"]) if raw.get("priority") is not None else None
+        raw_prio = raw.get("priority")
+        priority = int(raw_prio) if raw_prio is not None and raw_prio != "" else None
         classtype = str(raw["classtype"]).strip() if raw.get("classtype") is not None else None
         app_proto = (
             str(raw["application_protocol"]).strip().upper()

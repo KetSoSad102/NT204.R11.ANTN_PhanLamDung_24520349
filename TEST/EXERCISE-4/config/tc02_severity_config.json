@@ -1,0 +1,16 @@
+{
+  "severity_mapping": {
+    "1": "CRITICAL",
+    "2": "HIGH",
+    "3": "MEDIUM",
+    "4": "LOW",
+    "5": "LOW"
+  },
+  "default_severity": "MEDIUM",
+  "minimum_severity": "LOW",
+  "aggregation_enabled": true,
+  "aggregation_window": 60.0,
+  "storage_type": "jsonl",
+  "storage_path": "TEST/EXERCISE-4/storage/alerts.jsonl",
+  "report_top_n": 5
+}
