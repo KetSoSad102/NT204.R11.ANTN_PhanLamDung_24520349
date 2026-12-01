@@ -1,0 +1,27 @@
+{
+  "period_start": 1763164800.0,
+  "period_end": 1763173000.0,
+  "total_alerts": 6,
+  "total_count": 16,
+  "severity_distribution": {
+    "CRITICAL": 1,
+    "HIGH": 2,
+    "MEDIUM": 2,
+    "LOW": 1
+  },
+  "severity_event_counts": {
+    "CRITICAL": 1,
+    "HIGH": 7,
+    "MEDIUM": 7,
+    "LOW": 1
+  },
+  "top_sids": [],
+  "top_classtypes": [],
+  "top_src_ips": [],
+  "top_dst_ips": [],
+  "protocol_stats": {},
+  "application_protocol_stats": {},
+  "timeline": [],
+  "top_n": 3,
+  "time_bucket": "hour"
+}

@@ -8,6 +8,7 @@ from ids_alert_report.config import (
 from ids_alert_report.filter import AlertFilter, FilterDecision
 from ids_alert_report.manager import AlertManager
 from ids_alert_report.models import Alert, AlertProcessResult
+from ids_alert_report.report import ReportGenerator, SecurityReport
 from ids_alert_report.repository import AlertRepository
 
 __all__ = [
@@ -20,6 +21,8 @@ __all__ = [
     "AlertRepository",
     "DEFAULT_SEVERITY_MAPPING",
     "FilterDecision",
+    "ReportGenerator",
     "SEVERITY_RANK",
+    "SecurityReport",
     "SeverityMapper",
 ]
