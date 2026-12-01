@@ -1,0 +1,32 @@
+IDS SECURITY REPORT
+Period: 2025-11-15 00:00 -> 2025-11-15 01:10
+Total alerts: 3 | Total events: 4 | Critical: 1 | High: 2 | Medium: 0 | Low: 0
+Top SID: 140001 (3) | Top source: 10.0.0.5 (3)
+
+Top-3 SIDs:
+  - SID 140001: alerts=2, events=3, classtype=web-application-attack, msg=Directory traversal detected
+  - SID 140002: alerts=1, events=1, classtype=trojan-activity, msg=Malicious DNS Query evil.com
+
+Top-3 Classtypes:
+  - web-application-attack: alerts=2, events=3
+  - trojan-activity: alerts=1, events=1
+
+Top-3 Source IPs:
+  - 10.0.0.5: alerts=2, events=3
+  - 10.0.0.8: alerts=1, events=1
+
+Top-3 Destination IPs:
+  - 192.168.1.20: alerts=2, events=3
+  - 8.8.8.8: alerts=1, events=1
+
+Transport Protocols:
+  - TCP: 2
+  - UDP: 1
+
+Application Protocols:
+  - HTTP: 2
+  - DNS: 1
+
+Timeline (hour):
+  - 2025-11-15 00:00: alerts=2, events=3
+  - 2025-11-15 01:00: alerts=1, events=1

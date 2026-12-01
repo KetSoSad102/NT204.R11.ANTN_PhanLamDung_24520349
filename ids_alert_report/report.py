@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from ids_alert_report.config import AlertReportConfig
@@ -199,3 +201,125 @@ class ReportGenerator:
             top_n=resolved_top_n,
             time_bucket=resolved_bucket,
         )
+
+    def _format_timestamp_label(self, ts: float | None, bound_name: str) -> str:
+        if ts is None:
+            return bound_name
+        return datetime.fromtimestamp(float(ts), tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+    def render_text(self, report: SecurityReport) -> str:
+        start_str = self._format_timestamp_label(report.period_start, "START")
+        end_str = self._format_timestamp_label(report.period_end, "END")
+        crit = report.severity_distribution.get("CRITICAL", 0)
+        high = report.severity_distribution.get("HIGH", 0)
+        med = report.severity_distribution.get("MEDIUM", 0)
+        low = report.severity_distribution.get("LOW", 0)
+
+        top_sid_str = (
+            f"{report.top_sids[0]['sid']} ({report.top_sids[0]['event_count']})"
+            if report.top_sids
+            else "N/A"
+        )
+        top_src_str = (
+            f"{report.top_src_ips[0]['ip']} ({report.top_src_ips[0]['event_count']})"
+            if report.top_src_ips
+            else "N/A"
+        )
+
+        lines: list[str] = [
+            "IDS SECURITY REPORT",
+            f"Period: {start_str} -> {end_str}",
+            (
+                f"Total alerts: {report.total_alerts} | Total events: {report.total_count} | "
+                f"Critical: {crit} | High: {high} | Medium: {med} | Low: {low}"
+            ),
+            f"Top SID: {top_sid_str} | Top source: {top_src_str}",
+            "",
+            f"Top-{report.top_n} SIDs:",
+        ]
+        if report.top_sids:
+            for item in report.top_sids:
+                lines.append(
+                    f"  - SID {item['sid']}: alerts={item['alert_count']}, "
+                    f"events={item['event_count']}, classtype={item['classtype']}, msg={item['msg']}"
+                )
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append(f"Top-{report.top_n} Classtypes:")
+        if report.top_classtypes:
+            for item in report.top_classtypes:
+                lines.append(
+                    f"  - {item['classtype']}: alerts={item['alert_count']}, events={item['event_count']}"
+                )
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append(f"Top-{report.top_n} Source IPs:")
+        if report.top_src_ips:
+            for item in report.top_src_ips:
+                lines.append(
+                    f"  - {item['ip']}: alerts={item['alert_count']}, events={item['event_count']}"
+                )
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append(f"Top-{report.top_n} Destination IPs:")
+        if report.top_dst_ips:
+            for item in report.top_dst_ips:
+                lines.append(
+                    f"  - {item['ip']}: alerts={item['alert_count']}, events={item['event_count']}"
+                )
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append("Transport Protocols:")
+        if report.protocol_stats:
+            for proto, cnt in report.protocol_stats.items():
+                lines.append(f"  - {proto}: {cnt}")
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append("Application Protocols:")
+        if report.application_protocol_stats:
+            for proto, cnt in report.application_protocol_stats.items():
+                lines.append(f"  - {proto}: {cnt}")
+        else:
+            lines.append("  (none)")
+
+        lines.append("")
+        lines.append(f"Timeline ({report.time_bucket}):")
+        if report.timeline:
+            for bucket in report.timeline:
+                lines.append(
+                    f"  - {bucket['bucket']}: alerts={bucket['alert_count']}, events={bucket['event_count']}"
+                )
+        else:
+            lines.append("  (none)")
+
+        return "\n".join(lines) + "\n"
+
+    def render_json(self, report: SecurityReport, indent: int = 2) -> str:
+        return json.dumps(report.to_dict(), ensure_ascii=False, indent=indent) + "\n"
+
+    def export_text(self, report: SecurityReport, output_path: str | Path) -> Path:
+        path = Path(output_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(self.render_text(report), encoding="utf-8")
+        return path
+
+    def export_json(
+        self,
+        report: SecurityReport,
+        output_path: str | Path,
+        indent: int = 2,
+    ) -> Path:
+        path = Path(output_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(self.render_json(report, indent=indent), encoding="utf-8")
+        return path

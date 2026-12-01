@@ -1,0 +1,92 @@
+{
+  "period_start": 1763164800.0,
+  "period_end": 1763169000.0,
+  "total_alerts": 3,
+  "total_count": 4,
+  "severity_distribution": {
+    "CRITICAL": 1,
+    "HIGH": 2,
+    "MEDIUM": 0,
+    "LOW": 0
+  },
+  "severity_event_counts": {
+    "CRITICAL": 1,
+    "HIGH": 3,
+    "MEDIUM": 0,
+    "LOW": 0
+  },
+  "top_sids": [
+    {
+      "sid": 140001,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 3
+    },
+    {
+      "sid": 140002,
+      "msg": "Malicious DNS Query evil.com",
+      "classtype": "trojan-activity",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alert_count": 2,
+      "event_count": 3
+    },
+    {
+      "classtype": "trojan-activity",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_src_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alert_count": 2,
+      "event_count": 3
+    },
+    {
+      "ip": "10.0.0.8",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_dst_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alert_count": 2,
+      "event_count": 3
+    },
+    {
+      "ip": "8.8.8.8",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "protocol_stats": {
+    "TCP": 2,
+    "UDP": 1
+  },
+  "application_protocol_stats": {
+    "HTTP": 2,
+    "DNS": 1
+  },
+  "timeline": [
+    {
+      "bucket": "2025-11-15 00:00",
+      "alert_count": 2,
+      "event_count": 3
+    },
+    {
+      "bucket": "2025-11-15 01:00",
+      "alert_count": 1,
+      "event_count": 1
+    }
+  ],
+  "top_n": 3,
+  "time_bucket": "hour"
+}

@@ -1,0 +1,17 @@
+{
+  "severity_mapping": {
+    "1": "CRITICAL",
+    "2": "HIGH",
+    "3": "MEDIUM",
+    "4": "LOW"
+  },
+  "default_severity": "MEDIUM",
+  "minimum_severity": "LOW",
+  "suppressed_sids": [140003],
+  "aggregation_enabled": true,
+  "aggregation_window": 60.0,
+  "storage_type": "jsonl",
+  "storage_path": "TEST/EXERCISE-4/result/tc14_alerts.jsonl",
+  "report_top_n": 3,
+  "time_bucket": "hour"
+}
