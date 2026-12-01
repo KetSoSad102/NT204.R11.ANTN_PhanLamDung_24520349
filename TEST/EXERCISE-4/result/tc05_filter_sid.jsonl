@@ -1,0 +1,6 @@
+{"status": "created", "reason": null, "errors": [], "alert": {"alert_id": "A000001", "timestamp": 1700000401.0, "first_seen": 1700000401.0, "last_seen": 1700000401.0, "count": 1, "sid": 50001, "rev": 1, "msg": "Allowed TCP Alert", "severity": "HIGH", "src_ip": "10.0.0.5", "src_port": 51001, "dst_ip": "192.168.1.20", "dst_port": 80, "protocol": "TCP", "priority": 2, "classtype": null, "application_protocol": "HTTP", "flow_id": "F501", "matched_info": "", "status": "active"}}
+{"status": "suppressed", "reason": "sid 50002 is suppressed", "errors": [], "alert": null}
+{"status": "filtered", "reason": "src_ip 10.99.0.45 is filtered", "errors": [], "alert": null}
+{"status": "suppressed", "reason": "sid 50004 is suppressed", "errors": [], "alert": null}
+{"status": "filtered", "reason": "protocol ICMP not in allowed_protocols", "errors": [], "alert": null}
+{"status": "created", "reason": null, "errors": [], "alert": {"alert_id": "A000006", "timestamp": 1700000406.0, "first_seen": 1700000406.0, "last_seen": 1700000406.0, "count": 1, "sid": 50006, "rev": 1, "msg": "Allowed UDP Alert", "severity": "MEDIUM", "src_ip": "10.0.0.9", "src_port": 53001, "dst_ip": "8.8.8.8", "dst_port": 53, "protocol": "UDP", "priority": 3, "classtype": null, "application_protocol": "DNS", "flow_id": "F506", "matched_info": "", "status": "active"}}

@@ -1,0 +1,7 @@
+{
+  "minimum_severity": "LOW",
+  "suppressed_sids": [50002, 50004],
+  "blocked_src_ips": ["10.99.0.0/24"],
+  "blocked_dst_ips": ["192.168.99.99"],
+  "allowed_protocols": ["TCP", "UDP"]
+}
