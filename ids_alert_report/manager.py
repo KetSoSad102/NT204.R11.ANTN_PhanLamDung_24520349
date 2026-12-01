@@ -4,6 +4,7 @@ import ipaddress
 import math
 from typing import Any
 
+from ids_alert_report.aggregator import AlertAggregator
 from ids_alert_report.config import AlertReportConfig, SeverityMapper
 from ids_alert_report.filter import AlertFilter
 from ids_alert_report.models import Alert, AlertProcessResult
@@ -27,6 +28,7 @@ class AlertManager:
         start_seq: int = 1,
         severity_mapper: SeverityMapper | None = None,
         alert_filter: AlertFilter | None = None,
+        aggregator: AlertAggregator | None = None,
     ) -> None:
         self.config: AlertReportConfig = config or AlertReportConfig()
         self.severity_mapper: SeverityMapper = (
@@ -36,6 +38,7 @@ class AlertManager:
             config=self.config,
             severity_mapper=self.severity_mapper,
         )
+        self.aggregator: AlertAggregator = aggregator or AlertAggregator(config=self.config)
         self.id_prefix: str = id_prefix
         self._seq: int = start_seq - 1
         self._generated_ids: set[str] = set()
@@ -217,9 +220,11 @@ class AlertManager:
                     reason=decision.reason,
                     errors=errors,
                 )
+            agg_status, final_alert = self.aggregator.process(alert)
+            res_status = agg_status if agg_status == "aggregated" else "partial"
             return AlertProcessResult(
-                status="partial",
-                alert=alert,
+                status=res_status,
+                alert=final_alert,
                 reason="; ".join(errors),
                 errors=errors,
             )
@@ -262,7 +267,11 @@ class AlertManager:
                 alert=None,
                 reason=decision.reason,
             )
-        return AlertProcessResult(status="created", alert=alert)
+        agg_status, final_alert = self.aggregator.process(alert)
+        return AlertProcessResult(status=agg_status, alert=final_alert)
+
+    def get_alerts(self) -> list[Alert]:
+        return self.aggregator.get_alerts()
 
     def format_short_alert(self, alert: Alert) -> str:
         return alert.to_summary_line()

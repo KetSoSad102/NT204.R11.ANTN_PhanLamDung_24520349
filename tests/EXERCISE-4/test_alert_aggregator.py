@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ids_alert_report.config import AlertReportConfig
+from ids_alert_report.manager import AlertManager
+
+
+def test_tc06_distinct_events_create_independent_alerts():
+    cfg = AlertReportConfig(aggregation_enabled=True, aggregation_window=60.0)
+    manager = AlertManager(config=cfg)
+
+    r1 = manager.process_event(
+        {
+            "timestamp": 1700000500.0,
+            "sid": 60010,
+            "msg": "Rule A",
+            "src_ip": "10.0.0.5",
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r2 = manager.process_event(
+        {
+            "timestamp": 1700000505.0,
+            "sid": 60011,
+            "msg": "Rule B",
+            "src_ip": "10.0.0.5",
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r3 = manager.process_event(
+        {
+            "timestamp": 1700000506.0,
+            "sid": 60010,
+            "msg": "Rule A from other source",
+            "src_ip": "10.0.0.99",
+            "dst_ip": "192.168.1.20",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+
+    assert r1.status == "created"
+    assert r2.status == "created"
+    assert r3.status == "created"
+    alerts = manager.get_alerts()
+    assert len(alerts) == 3
+    assert len({a.alert_id for a in alerts}) == 3
+    assert all(a.count == 1 for a in alerts)
+
+
+def test_tc06_aggregation_disabled_keeps_every_event_separate():
+    cfg = AlertReportConfig(aggregation_enabled=False, aggregation_window=60.0)
+    manager = AlertManager(config=cfg)
+
+    ev = {
+        "timestamp": 1700000510.0,
+        "sid": 60020,
+        "msg": "Same Event",
+        "src_ip": "10.0.0.5",
+        "dst_ip": "192.168.1.20",
+        "protocol": "TCP",
+        "priority": 2,
+    }
+    r1 = manager.process_event(ev)
+    r2 = manager.process_event(dict(ev, timestamp=1700000511.0))
+
+    assert r1.status == "created"
+    assert r2.status == "created"
+    alerts = manager.get_alerts()
+    assert len(alerts) == 2
+    assert alerts[0].alert_id != alerts[1].alert_id
+    assert alerts[0].count == 1 and alerts[1].count == 1
+
+
+def test_tc06_batch_distinct_events_writes_jsonl():
+    input_path = Path("TEST/EXERCISE-4/events/tc06_distinct_events.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc06_distinct_alerts.jsonl")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    cfg = AlertReportConfig(aggregation_enabled=True, aggregation_window=60.0)
+    manager = AlertManager(config=cfg)
+
+    with input_path.open("r", encoding="utf-8") as fp:
+        for line in fp:
+            if not line.strip():
+                continue
+            res = manager.process_event(json.loads(line))
+            assert res.status == "created"
+
+    alerts = manager.get_alerts()
+    assert len(alerts) == 4
+    assert len({(a.sid, a.src_ip, a.dst_ip) for a in alerts}) == 4
+
+    with output_path.open("w", encoding="utf-8") as fp:
+        for alert in alerts:
+            fp.write(json.dumps(alert.to_dict(), ensure_ascii=False) + "\n")
+
+    lines = output_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 4
