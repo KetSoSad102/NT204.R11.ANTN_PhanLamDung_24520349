@@ -214,3 +214,105 @@ def test_tc07_batch_repeated_in_window_writes_jsonl():
     lines = output_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2
 
+
+def test_tc08_event_outside_window_creates_new_alert_group():
+    cfg = AlertReportConfig(aggregation_enabled=True, aggregation_window=30.0)
+    manager = AlertManager(config=cfg)
+
+    r1 = manager.process_event(
+        {
+            "timestamp": 2000.0,
+            "sid": 80010,
+            "msg": "Port Scan",
+            "src_ip": "10.0.0.8",
+            "dst_ip": "192.168.1.50",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r2 = manager.process_event(
+        {
+            "timestamp": 2010.0,
+            "sid": 80010,
+            "msg": "Port Scan",
+            "src_ip": "10.0.0.8",
+            "dst_ip": "192.168.1.50",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r3 = manager.process_event(
+        {
+            "timestamp": 2030.1,
+            "sid": 80010,
+            "msg": "Port Scan",
+            "src_ip": "10.0.0.8",
+            "dst_ip": "192.168.1.50",
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+
+    assert r1.status == "created"
+    assert r2.status == "aggregated"
+    assert r3.status == "created"
+    assert r1.alert is not None and r3.alert is not None
+    assert r1.alert.alert_id != r3.alert.alert_id
+
+    alerts = manager.get_alerts()
+    assert len(alerts) == 2
+    assert alerts[0].count == 2
+    assert alerts[0].first_seen == 2000.0
+    assert alerts[0].last_seen == 2010.0
+    assert alerts[1].count == 1
+    assert alerts[1].first_seen == 2030.1
+    assert alerts[1].last_seen == 2030.1
+    assert manager.aggregator.window_rollovers_count == 1
+
+
+def test_tc08_batch_outside_window_writes_jsonl():
+    cfg_path = Path("TEST/EXERCISE-4/config/tc07_aggregation.json")
+    input_path = Path("TEST/EXERCISE-4/events/tc08_outside_window.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc08_outside_window.jsonl")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    config = AlertReportConfig.from_json_file(cfg_path)
+    manager = AlertManager(config=config)
+
+    statuses = []
+    with input_path.open("r", encoding="utf-8") as fp:
+        for line in fp:
+            if not line.strip():
+                continue
+            res = manager.process_event(json.loads(line))
+            statuses.append(res.status)
+
+    assert statuses == [
+        "created",
+        "aggregated",
+        "created",
+        "aggregated",
+        "created",
+    ]
+
+    alerts = manager.get_alerts()
+    assert len(alerts) == 3
+    assert manager.aggregator.get_total_event_count() == 5
+    assert alerts[0].count == 2
+    assert alerts[0].first_seen == 1700000700.0
+    assert alerts[0].last_seen == 1700000715.0
+    assert alerts[1].count == 2
+    assert alerts[1].first_seen == 1700000731.0
+    assert alerts[1].last_seen == 1700000745.0
+    assert alerts[2].count == 1
+    assert alerts[2].first_seen == 1700000770.0
+    assert alerts[2].last_seen == 1700000770.0
+
+    with output_path.open("w", encoding="utf-8") as fp:
+        for alert in alerts:
+            fp.write(json.dumps(alert.to_dict(), ensure_ascii=False) + "\n")
+
+    lines = output_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 3
+
+
