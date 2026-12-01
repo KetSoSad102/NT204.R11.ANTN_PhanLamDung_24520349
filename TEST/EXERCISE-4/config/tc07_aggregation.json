@@ -1,0 +1,6 @@
+{
+  "aggregation_enabled": true,
+  "aggregation_window": 30.0,
+  "aggregation_key_fields": ["sid", "src_ip", "dst_ip"],
+  "minimum_severity": "LOW"
+}

@@ -103,3 +103,114 @@ def test_tc06_batch_distinct_events_writes_jsonl():
 
     lines = output_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 4
+
+
+def test_tc07_repeated_events_within_window_aggregate_accurately():
+    cfg = AlertReportConfig(aggregation_enabled=True, aggregation_window=60.0)
+    manager = AlertManager(config=cfg)
+
+    r1 = manager.process_event(
+        {
+            "timestamp": 1000.0,
+            "sid": 70010,
+            "msg": "HTTP Flood",
+            "src_ip": "10.0.0.5",
+            "src_port": 50001,
+            "dst_ip": "192.168.1.20",
+            "dst_port": 80,
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r2 = manager.process_event(
+        {
+            "timestamp": 1020.0,
+            "sid": 70010,
+            "msg": "HTTP Flood",
+            "src_ip": "10.0.0.5",
+            "src_port": 50002,
+            "dst_ip": "192.168.1.20",
+            "dst_port": 80,
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+    r3 = manager.process_event(
+        {
+            "timestamp": 1060.0,
+            "sid": 70010,
+            "msg": "HTTP Flood",
+            "src_ip": "10.0.0.5",
+            "src_port": 50003,
+            "dst_ip": "192.168.1.20",
+            "dst_port": 80,
+            "protocol": "TCP",
+            "priority": 2,
+        }
+    )
+
+    assert r1.status == "created"
+    assert r2.status == "aggregated"
+    assert r3.status == "aggregated"
+    assert r1.alert is not None and r2.alert is not None and r3.alert is not None
+    assert r1.alert.alert_id == r2.alert.alert_id == r3.alert.alert_id
+
+    alerts = manager.get_alerts()
+    assert len(alerts) == 1
+    agg = alerts[0]
+    assert agg.count == 3
+    assert agg.first_seen == 1000.0
+    assert agg.last_seen == 1060.0
+    assert manager.aggregator.aggregated_events_count == 2
+    assert manager.aggregator.get_total_event_count() == 3
+
+
+def test_tc07_batch_repeated_in_window_writes_jsonl():
+    cfg_path = Path("TEST/EXERCISE-4/config/tc07_aggregation.json")
+    input_path = Path("TEST/EXERCISE-4/events/tc07_repeated_in_window.jsonl")
+    output_path = Path("TEST/EXERCISE-4/result/tc07_aggregate_in_window.jsonl")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    config = AlertReportConfig.from_json_file(cfg_path)
+    manager = AlertManager(config=config)
+
+    statuses = []
+    with input_path.open("r", encoding="utf-8") as fp:
+        for line in fp:
+            if not line.strip():
+                continue
+            res = manager.process_event(json.loads(line))
+            statuses.append(res.status)
+
+    assert statuses == [
+        "created",
+        "aggregated",
+        "aggregated",
+        "aggregated",
+        "created",
+        "aggregated",
+    ]
+
+    alerts = manager.get_alerts()
+    assert len(alerts) == 2
+    assert manager.aggregator.get_total_event_count() == 6
+
+    a_ssh = alerts[0]
+    assert a_ssh.sid == 70001
+    assert a_ssh.count == 4
+    assert a_ssh.first_seen == 1700000600.0
+    assert a_ssh.last_seen == 1700000630.0
+
+    a_dns = alerts[1]
+    assert a_dns.sid == 70002
+    assert a_dns.count == 2
+    assert a_dns.first_seen == 1700000610.0
+    assert a_dns.last_seen == 1700000625.0
+
+    with output_path.open("w", encoding="utf-8") as fp:
+        for alert in alerts:
+            fp.write(json.dumps(alert.to_dict(), ensure_ascii=False) + "\n")
+
+    lines = output_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+

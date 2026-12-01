@@ -20,6 +20,9 @@ class AlertAggregator:
     def get_alerts(self) -> list[Alert]:
         return list(self._alerts)
 
+    def get_total_event_count(self) -> int:
+        return sum(a.count for a in self._alerts)
+
     def clear(self) -> None:
         self._active_groups.clear()
         self._alerts.clear()
